@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<extensions>
+  <details>
+    <title lang="EN">MultiDisc Repository</title>
+  </details>
+  <plugins>
+    <plugin name="MultiDisc" version="1.1" minTarget="7.0" maxTarget="*">
+      <title lang="EN">MultiDisc</title>
+      <desc lang="EN">Logitech Media Server plugin providing automatic detection of multi-disc sets.</desc>
+      <creator>George Hines</creator>
+      <url>https://github.com</url>
+    </plugin>
+  </plugins>
+</extensions>
