@@ -1,5 +1,5 @@
 # Settings module for MultiDisc Plugin
-# Copyright (C) George Hines 2014
+# Copyright (C) George Hines 2026
 
 # This file is part of MultiDisc.
 #

@@ -1,5 +1,5 @@
 [%# Plugin settings template page for MultiDisc plugin.
-  # Copyright (C) George Hines 2014
+  # Copyright (C) George Hines 2026
   #
   # This file is part of MultiDisc.
   #
@@ -25,15 +25,15 @@
 	[% END %]
 
 	[% WRAPPER setting title="SETUP_SET_SUFFIX" desc="SETUP_SET_SUFFIX_DESC" %]
-		<input type="text" class="stdedit" name="pref_set_suffix" id="set_suffix" value="[% prefs.set_suffix %]" size="40">
+		<input type="text" class="stdedit" name="pref_set_suffix" id="set_suffix" value="[% prefs.set_suffix | html %]" size="40">
 	[% END %]
 
 	[% WRAPPER setting title="SETUP_SET_NAME" desc="SETUP_SET_NAME_DESC" %]
-		<input type="text" class="stdedit" name="pref_set_name" id="set_name" value="[% prefs.set_name %]" size="40">
+		<input type="text" class="stdedit" name="pref_set_name" id="set_name" value="[% prefs.set_name | html %]" size="40">
 	[% END %]
 
 	[% WRAPPER setting title="SETUP_ORIGINAL_NAME" desc="SETUP_ORIGINAL_NAME_DESC" %]
-		<input type="text" class="stdedit" name="pref_original_name" id="original_name" value="[% prefs.original_name %]" size="40">
+		<input type="text" class="stdedit" name="pref_original_name" id="original_name" value="[% prefs.original_name | html %]" size="40">
 	[% END %]
 
 [% PROCESS settings/footer.html %]

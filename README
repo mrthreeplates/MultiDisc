@@ -50,6 +50,6 @@ TODO:
 
 3. Make this plugin work better for international users.
 
-4. Find a cleaner way to create the subclassed file parsers.
+4. Find a cleaner way to create the subclassed file parsers. (FIXED in 1.2)
 
 5. Automatically trigger a rescan in case a preference changes.

@@ -1,5 +1,5 @@
 # Importer module for MultiDisc Plugin
-# Copyright (C) George Hines 2014
+# Copyright (C) George Hines 2026
 
 # This file is part of MultiDisc.
 #
@@ -20,27 +20,51 @@
 package Plugins::MultiDisc::Importer;
 
 use strict;
+use warnings;
 
 use Slim::Formats;
 use Slim::Formats::Playlists;
+use Slim::Utils::Log;
+use Plugins::MultiDisc::Plugin;
+
+my %registered;
 
 sub initPlugin {
 	my $class = shift;
 
-	# override parsing of Cue Files
+	Slim::Utils::Log::logger('plugin.multidisc')->debug("MultiDisc Importer initialized");
+
+	# Override parsing of Cue files
 	Slim::Formats::Playlists->registerParser('cue', 'Plugins::MultiDisc::Playlists::CUE');
 
-	# override parsing of all non-playlist files
-	while (my ($type, $class) = each %Slim::Formats::tagClasses) {
-		# Skip playlists - this actually would be handled below.
-		next if ($class =~ m/::Playlists::/);
+	# Dynamically wrap every built-in non-playlist format parser
+	my %snapshot = %Slim::Formats::tagClasses;
+	while ( my ($type, $baseClass) = each %snapshot ) {
+		next if !$baseClass || $baseClass =~ /::Playlists::/;
+		next if $baseClass =~ /^Plugins::MultiDisc::/;
+		next unless $baseClass =~ /^Slim::Formats::([A-Za-z0-9_]+)$/;
 
-		# Get package name of built-in formats
-		next if not $class =~ m/Slim::Formats::([^:]+)$/;
-		my $package = $1;
+		my $short   = $1;
+		my $wrapper = "Plugins::MultiDisc::Formats::$short";
 
-		# Replace it with our parser
-		Slim::Formats::Playlists->registerParser($type, "Plugins::MultiDisc::Formats::$package");		
+		unless ( $registered{$wrapper} ) {
+			(my $baseFile = "$baseClass.pm") =~ s{::}{/}g;
+			next unless eval { require $baseFile; 1 };
+
+			no strict 'refs';
+			@{"${wrapper}::ISA"} = ($baseClass);
+			*{"${wrapper}::getTag"} = sub {
+				my $self = shift;
+				my $tags = $baseClass->getTag(@_);
+				Plugins::MultiDisc::Plugin::checkForSet($tags);
+				return $tags;
+			};
+
+			$INC{"Plugins/MultiDisc/Formats/$short.pm"} = __FILE__;
+			$registered{$wrapper} = 1;
+		}
+
+		$Slim::Formats::tagClasses{$type} = $wrapper;
 	}
 }
 

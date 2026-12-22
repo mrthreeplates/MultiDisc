@@ -1,5 +1,5 @@
 # MultiDisc Plugin for Logitech Media Server
-# Copyright (C) George Hines 2014
+# Copyright (C) George Hines 2026
 
 # This file is part of MultiDisc.
 #
@@ -20,28 +20,29 @@
 package Plugins::MultiDisc::Plugin;
 
 use strict;
+use warnings;
 use base qw(Slim::Plugin::Base);
 
-use Slim::Utils::Prefs;
 use Slim::Utils::Log;
+use Slim::Utils::Prefs;
 
 if ( main::WEBUI ) {
 	require Plugins::MultiDisc::Settings;
 }
 
-my $prefs = preferences("plugin.multidisc");
+my $log = Slim::Utils::Log->addLogCategory({
+	category     => 'plugin.multidisc',
+	defaultLevel => 'ERROR',
+	description  => 'PLUGIN_MULTI_DISC',
+});
 
-$prefs->set('set_suffix', ' - box') unless $prefs->exists('set_suffix');
-my $setSuffix = $prefs->get('set_suffix');
-$prefs->setChange(sub {$setSuffix = $_[1]}, 'set_suffix');
+my $prefs = preferences('plugin.multidisc');
 
-$prefs->set('set_name', 'SETNAME') unless $prefs->exists('set_name');
-my $setName = $prefs->get('set_name');
-$prefs->setChange(sub {$setName = $_[1]}, 'set_name');
-
-$prefs->set('original_name', 'Original album name:') unless $prefs->exists('original_name');
-my $originalName = $prefs->get('original_name');
-$prefs->setChange(sub {$originalName = $_[1]}, 'original_name');
+$prefs->init({
+	set_suffix    => ' - box',
+	set_name      => 'SETNAME',
+	original_name => 'Original album name:',
+});
 
 sub initPlugin {
 	my $class = shift;
@@ -57,70 +58,72 @@ sub getDisplayName {
 	return 'PLUGIN_MULTI_DISC';
 }
 
-# Try to guess disc # if this looks like it might be part of a set
 sub checkForSet {
 	my $tags = shift;
+	return unless ref $tags eq 'HASH';
 
-	# Look for things like (disc 1 of 2), CD #1, etc.  Make sure there
-	# are enough variations that the search isn't too picky yet doesn't
-	# return any false matches.
 	my $album = $tags->{'ALBUM'};
-	my $orig_album = $album;
-	my $discnum = $tags->{'DISC'};
-	if (defined $album and !defined $discnum and
-			$album =~ m/(?:^|[^a-zA-Z]) ((?:CD|disc) [\#\.\-_\s]* (\d+) (?:\s* (?:of|\/) \s* (\d+))?)/xi) {
-		my $discpat = $1;
-		$discnum = $2;
-		my $disctotal = $3;
+	return unless defined $album && length $album;
 
-		# Remove the original pattern - this may leave strange patterns
-		# in the album name.  These are ugly and can interfere with combining
-		# the discs in a single collection.
-		$album =~ s/\Q$discpat//;
+	my $orig_album   = $album;
+	my $discnum      = $tags->{'DISC'};
+	my $setSuffix    = $prefs->get('set_suffix') // '';
+	my $setName      = $prefs->get('set_name') // '';
+	my $originalName = $prefs->get('original_name') // '';
 
-		# Remove any empty brackets (e.g (), [], etc.) which may have
-		# enclosed the disc pattern.
-		$album =~ s/ [\[\(\{] \s* [\}\)\]]//x;
+	if ( (!defined $discnum || $discnum eq '') &&
+			$album =~ m/(?:^|[^a-zA-Z]) ((?:CD|disc) [\#\.\-_\s]* (\d+) (?:\s* (?:of|\/) \s* (\d+))?)/xi ) {
+		my $discpat   = $1;
+		$discnum      = int($2);
+		my $disctotal = defined $3 ? int($3) : undef;
 
-		# Remove any trailing spaces, leading spaces or dangling punctuation.
-		$album =~ s/\s*$//;
-		$album =~ s/\s* [,\-_:] $//x;
-		$album =~ s/^\s*//;
-		$album =~ s/^ [,\-_:] \s*//x;
+		$album =~ s/\Q$discpat\E//;
 
-		# Remove any mismatched punctionation when the disc number is adjacent
-		# to a bracket, parenthesis, etc.
-		$album =~ s/\s* [\-,:] \s* ([:\)\-\]])/\1/x;
-		$album =~ s/([:\(\-\[]) \s* [\-,:] \s*/\1/x;
+		# Remove empty enclosing brackets
+		$album =~ s/[\[\(\{]\s*[\}\)\]]//g;
 
-		# Remove any double spaces.
-		$album =~ tr/  / /s;
+		# Trim spaces and dangling punctuation
+		$album =~ s/\s+$//;
+		$album =~ s/\s*[,\-_:]\s*$//;
+		$album =~ s/^\s+//;
+		$album =~ s/^[,\-_:]\s*//;
 
-		# Remove leading zero in disc number.
-		$discnum =~ s/^0(\d)/$1/;
+		# Clean punctuation adjacent to brackets
+		$album =~ s/\s*[\-,:]\s*([:\)\-\]])/$1/g;
+		$album =~ s/([:\(\-\[])\s*[\-,:]\s*/$1/g;
 
-		# Optionally flag this album as being part of a set since we have removed
-		# the disc number.  This makes it easy to search for sets as well
-		# as review how well this code is working.
+		# Collapse multiple spaces
+		$album =~ s/\s{2,}/ /g;
+		$album =~ s/^\s+|\s+$//g;
+
 		$album .= $setSuffix if $setSuffix ne '';
 
 		$tags->{'ALBUM'} = $album;
-		$tags->{'DISC'} = $discnum;
+		$tags->{'DISC'}  = $discnum;
 		$tags->{'DISCC'} = $disctotal if defined $disctotal;
+
+		main::DEBUGLOG && $log->is_debug && $log->debug(
+			sprintf("Matched '%s' -> ALBUM='%s', DISC=%s%s",
+				$orig_album, $album, $discnum,
+				defined $disctotal ? ", DISCC=$disctotal" : '')
+		);
 	}
 
-	# Optionally allow overriding of the set name via the comment tag.
-	# This can be useful in case the set name isn't simply the name
-	# of the album without the disc number.
-	my $comment = $tags->{'COMMENT'};
-	if (defined $comment and $setName ne '' and $comment =~ s/\Q$setName\E \s+ ([^\s]+)//xi) {
-		# Don't add the set suffix, as it may not make sense in all cases.
-		$tags->{'ALBUM'} = $1;
+	my $comment = defined $tags->{'COMMENT'} ? $tags->{'COMMENT'} : '';
+	if ( length $comment && $setName ne '' ) {
+		if ( $comment =~ s/\Q$setName\E\s+"([^"]+)"//i
+		  || $comment =~ s/\Q$setName\E\s+([^\r\n;]+)//i ) {
+			my $override = $1;
+			$override =~ s/^\s+|\s+$//g;
+			$tags->{'ALBUM'} = $override if length $override;
+		}
 	}
 
-	# Optionally save the original album name in the comment.
-	if ($originalName ne '' and $orig_album ne $tags->{'ALBUM'}) {
-		$tags->{'COMMENT'} = "$comment $originalName $orig_album";
+	if ( $originalName ne '' && $orig_album ne $tags->{'ALBUM'} ) {
+		$comment =~ s/\s+$//;
+		$tags->{'COMMENT'} = length $comment
+			? "$comment $originalName $orig_album"
+			: "$originalName $orig_album";
 	}
 
 	return;
