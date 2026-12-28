@@ -71,42 +71,54 @@ sub checkForSet {
 	my $setName      = $prefs->get('set_name') // '';
 	my $originalName = $prefs->get('original_name') // '';
 
-	if ( (!defined $discnum || $discnum eq '') &&
+	my $existingDisc;
+	if ( defined $discnum && $discnum =~ /^\s*(\d+)/ ) {
+		$existingDisc = int($1);
+	}
+
+	if ( (!defined $discnum || $discnum eq '' || defined $existingDisc) &&
 			$album =~ m/(?:^|[^a-zA-Z]) ((?:CD|disc) [\#\.\-_\s]* (\d+) (?:\s* (?:of|\/) \s* (\d+))?)/xi ) {
 		my $discpat   = $1;
-		$discnum      = int($2);
+		my $parsedNum = int($2);
 		my $disctotal = defined $3 ? int($3) : undef;
 
-		$album =~ s/\Q$discpat\E//;
+		if ( !defined $existingDisc || $existingDisc == $parsedNum ) {
+			$album =~ s/\Q$discpat\E//;
 
-		# Remove empty enclosing brackets
-		$album =~ s/[\[\(\{]\s*[\}\)\]]//g;
+			# Remove empty enclosing brackets
+			$album =~ s/[\[\(\{]\s*[\}\)\]]//g;
 
-		# Trim spaces and dangling punctuation
-		$album =~ s/\s+$//;
-		$album =~ s/\s*[,\-_:]\s*$//;
-		$album =~ s/^\s+//;
-		$album =~ s/^[,\-_:]\s*//;
+			# Trim spaces and dangling punctuation
+			$album =~ s/\s+$//;
+			$album =~ s/\s*[,\-_:]\s*$//;
+			$album =~ s/^\s+//;
+			$album =~ s/^[,\-_:]\s*//;
 
-		# Clean punctuation adjacent to brackets
-		$album =~ s/\s*[\-,:]\s*([:\)\-\]])/$1/g;
-		$album =~ s/([:\(\-\[])\s*[\-,:]\s*/$1/g;
+			# Clean punctuation adjacent to brackets
+			$album =~ s/\s*[\-,:]\s*([:\)\-\]])/$1/g;
+			$album =~ s/([:\(\-\[])\s*[\-,:]\s*/$1/g;
 
-		# Collapse multiple spaces
-		$album =~ s/\s{2,}/ /g;
-		$album =~ s/^\s+|\s+$//g;
+			# Collapse multiple spaces
+			$album =~ s/\s{2,}/ /g;
+			$album =~ s/^\s+|\s+$//g;
 
-		$album .= $setSuffix if $setSuffix ne '';
+			$album .= $setSuffix if $setSuffix ne '';
 
-		$tags->{'ALBUM'} = $album;
-		$tags->{'DISC'}  = $discnum;
-		$tags->{'DISCC'} = $disctotal if defined $disctotal;
+			$tags->{'ALBUM'} = $album;
+			if ( !defined $existingDisc ) {
+				$tags->{'DISC'}  = $parsedNum;
+				$tags->{'DISCC'} = $disctotal if defined $disctotal;
+			}
+			elsif ( defined $disctotal && $discnum !~ m{/} && (!defined $tags->{'DISCC'} || $tags->{'DISCC'} eq '') ) {
+				$tags->{'DISCC'} = $disctotal;
+			}
 
-		main::DEBUGLOG && $log->is_debug && $log->debug(
-			sprintf("Matched '%s' -> ALBUM='%s', DISC=%s%s",
-				$orig_album, $album, $discnum,
-				defined $disctotal ? ", DISCC=$disctotal" : '')
-		);
+			main::DEBUGLOG && $log->is_debug && $log->debug(
+				sprintf("Matched '%s' -> ALBUM='%s', DISC=%s%s",
+					$orig_album, $album, $tags->{'DISC'},
+					defined $tags->{'DISCC'} ? ", DISCC=$tags->{'DISCC'}" : '')
+			);
+		}
 	}
 
 	my $comment = defined $tags->{'COMMENT'} ? $tags->{'COMMENT'} : '';

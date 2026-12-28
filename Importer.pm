@@ -24,18 +24,35 @@ use warnings;
 
 use Slim::Formats;
 use Slim::Formats::Playlists;
+use Slim::Formats::Playlists::CUE;
 use Slim::Utils::Log;
 use Plugins::MultiDisc::Plugin;
 
 my %registered;
+my $cueWrapped = 0;
 
 sub initPlugin {
 	my $class = shift;
 
 	Slim::Utils::Log::logger('plugin.multidisc')->debug("MultiDisc Importer initialized");
 
-	# Override parsing of Cue files
-	Slim::Formats::Playlists->registerParser('cue', 'Plugins::MultiDisc::Playlists::CUE');
+	# Wrap Slim::Formats::Playlists::CUE::parse directly so BOTH external .cue files
+	# AND embedded CUESHEET tags inside FLAC/APE/WV files are processed.
+	unless ( $cueWrapped ) {
+		no strict 'refs';
+		no warnings 'redefine';
+		my $origParse = \&Slim::Formats::Playlists::CUE::parse;
+		*Slim::Formats::Playlists::CUE::parse = sub {
+			my $tracks = $origParse->(@_);
+			if ( ref $tracks eq 'HASH' ) {
+				foreach my $track ( values %$tracks ) {
+					Plugins::MultiDisc::Plugin::checkForSet($track);
+				}
+			}
+			return $tracks;
+		};
+		$cueWrapped = 1;
+	}
 
 	# Dynamically wrap every built-in non-playlist format parser
 	my %snapshot = %Slim::Formats::tagClasses;
