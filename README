@@ -26,13 +26,21 @@ The plugin also removes any leading zeros in the disc number (not really necessa
 
 Finally, flag the album as being part of a multi-disc set by appending an optional suffix (e.g. " - Box").
 
-Some multi-disc sets have strange albums names which defeat this approach.  The plugs allows the user to optionally/explicitly set the name looking for a special string in the comment tag. This works with or without the user explicitly adding DISC/DISCC tags.
+Some multi-disc sets have strange albums names which defeat this approach.  The plugin allows the user to optionally/explicitly set the name looking for a special string in the comment tag. This works with or without the user explicitly adding DISC/DISCC tags.
 
 Here are some example ablum names from multi-disc sets where this may be handy:
 
 "At The Blue Note, The Complete Recordings IV"
+"Live at the Blackhawk #1"
+
+Adds support for automatic setting of box set DISCSUBTITLE per disc, using anything beyond the disc regex as the subtitle, examples:
+
 "Unearthed (Disc 1: Who's Gonna Cry)"
 "Unearthed (Disc 2: Trouble in Mind)"
+
+An exception to this rule is when there is nothing to the left of the disc regex which can be used as the remaining album title.  In these cases, the plugin won't modify the tags.  Example:
+
+"Disc 1: Today!".
 
 Whenever the album name is modified, the original album name is added to the tag comment.
 
@@ -50,6 +58,4 @@ TODO:
 
 3. Make this plugin work better for international users.
 
-4. Find a cleaner way to create the subclassed file parsers. (FIXED in 1.2)
-
-5. Automatically trigger a rescan in case a preference changes.
+4. Automatically trigger a rescan in case a preference changes.
