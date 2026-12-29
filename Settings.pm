@@ -1,5 +1,5 @@
 # Settings module for MultiDisc Plugin
-# Copyright (C) George Hines 2026
+# Copyright (C) George Hines 2014-2026
 
 # This file is part of MultiDisc.
 #
@@ -20,20 +20,27 @@
 package Plugins::MultiDisc::Settings;
 
 use strict;
+use warnings;
+
+# Inherit Lyrion's web settings form lifecycle and preference persistence.
 use base qw(Slim::Web::Settings);
 
 use Slim::Utils::Prefs;
 
 my $prefs = preferences('plugin.multidisc');
 
+# Return the display token for the settings page, wrapped with CSRF protection.
 sub name {
 	return Slim::Web::HTTP::CSRF->protectName('PLUGIN_MULTI_DISC');
 }
 
+# Return the relative template path under HTML/EN/, wrapped with CSRF token validation.
 sub page {
 	return Slim::Web::HTTP::CSRF->protectURI('plugins/MultiDisc/settings/basic.html');
 }
 
+# Bind the 'plugin.multidisc' preferences object and its three configurable keys
+# to the `pref_*` form inputs in HTML/EN/plugins/MultiDisc/settings/basic.html.
 sub prefs {
 	return ($prefs, qw(set_suffix set_name original_name));
 }
