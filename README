@@ -1,61 +1,54 @@
-Multi-Disc plugin for Logitech Media Servier.
+Multi-Disc plugin for Lyrion Music Server (and Logitech Media Server 7.9+).
 
-Designed to automatically detect cd or disc numbers in album names.  When found, the disc number is removed from the album name and the tags updated so that LMS can treat the discs as a multi-disc set.
+This plugin is designed to automatically detect CD or disc numbers (and disc subtitles) in album names during scanning. When found, this content is removed from the album name and the tags are updated in the server database so Lyrion can group the discs together into a single multi-disc set.
 
-A separate setting in LMS (on by default) controls whether or not multi-disc sets are treated as a single album.  In either case, having the MultiDisc plugin correct the tags makes dealing with multi-disc sets much nicer.
+Note: A separate setting in Lyrion (Settings -> My Music -> Group multi-disc albums, enabled by default) controls whether multi-disc sets are displayed as a single album or as separate discs. In either case, having MultiDisc normalize the tags makes browsing multi-disc sets much cleaner.
 
-Note: this post-processing of the tags could be used for other purposes and/or automatic cleanup/fixes... (TBD).
+Recognition Rules and Limitations
+---------------------------------
+Only the words "cd" or "disc" (case-insensitive) are recognized in an album name, and disc numbers must be integers from 1 to 99. Leading zeros are ignored. Parentheses `()`, square brackets `[]`, and curly braces `{}` surrounding the disc number or subtitle are cleaned up automatically, including minor mismatched or unclosed bracket typos.
 
-FYI: Replaces an abandoned patch here:
+Letters and Roman numerals are not recognized as disc numbers. Examples that are not handled automatically include: "CD A", "Disc II", "#1", "IV", "LP 1", "Vol 1", "Set 1", and "Side A". While some of these could be matched, they carry a much higher risk of false positives in a large library (for example, "Symphony #5" or "Greatest Hits Vol. 1"). For those releases, you can tag the files directly or use the `SETNAME` override described below.
 
-https://github.com/Logitech/slimserver/pull/18
+Examples of album names handled by MultiDisc:
+- "Still Live - cd 1"
+- "Alone Together: The Best of The Mercury Years (Disc 1 of 2)"
+- "Unearthed - Disc 1: Original songs"
+- "Synchronicity (CD 1/6) Live (part 1)"
 
-Examples album names handled by MultiDisc:
+How Tags Are Updated
+--------------------
+- **DISC:** Set to the detected disc number if `DISC` is not already present.
+- **DISCC:** Set to the optional total disc count (e.g., "cd 1 of 6" or "CD 1/6") if `DISCC` is not already present.
+- **DISCSUBTITLE:** Any text to the right of the disc/CD number is extracted and stored as `DISCSUBTITLE` (unless `DISCSUBTITLE` is already set).
+- **ALBUM:** The matched disc token, subtitle, and any dangling punctuation or brackets are removed so all discs in the set share an identical album title. An optional suffix (default: `" - box"`) is appended to flag the album as a multi-disc set.
+- **COMMENT:** Whenever the album name is modified, the original album name is appended to the track's `COMMENT` tag in the database.
 
-"Still Live - Disc 1"
-"Alone Together: The Best of The Mercury Years (Disc 1 of 2)"
-"At the Half Note Café 1960 - CD 1"
+Safety Checks and Skipped Albums
+--------------------------------
+- **Missing album title:** There must be text to the left of the disc number in the album name. If removing the disc marker would leave an empty album name (such as `"cd2"` or `"cd2: (subtitle)"`), processing is aborted so the album is not given a blank name.
+- **Pre-existing disc tags:** Albums that already have `DISC` or `DISCC` tags set are still processed so redundant disc text in the album name can be cleaned up, without overwriting your existing disc numbers. However, if the disc number in the album name disagrees with an existing `DISC` tag, processing is aborted without making any changes.
+- **Non-destructive:** This plugin never modifies your actual audio files on diskâ€”only the metadata stored in Lyrion's database.
 
-When a cd number is found, the plugin sets the disc number tag "DISC" automatically (only if the DISC tag isn't already set).
+Manual Override via `SETNAME`
+-----------------------------
+Some multi-disc sets have naming schemes that defeat automatic detection, such as:
+- "At The Blue Note, The Complete Recordings IV"
+- "Live at the Blackhawk #1"
+- "Disc 1: Today!"
 
-If an optional number of cds is found (e.g. 1 of N), the plugin sets the disc total tag "DISCC".
+For these cases, you can explicitly assign the set name by adding `SETNAME` followed by the desired title to the track's `COMMENT` tag (use quotes for multi-word titles, e.g., `SETNAME "At The Blue Note"`). This works with or without `DISC` / `DISCC` tags set.
 
-Once found, the plugin tries to clean up the album name so that all albums from the same set have identical names (enabling them to be combined).  This is done by removing the cd pattern located earlier and any (now) extraneous or dangling punctuation, and extra white space.
+Configuration
+-------------
+Plugin settings can be configured in the Lyrion web UI under **Settings -> Plugins -> Multi-Disc** (or directly at `http://127.0.0`).
 
-The plugin also removes any leading zeros in the disc number (not really necessary, but nice).
+Note: Replaces an earlier abandoned patch here: https://github.com/LMS-Community/slimserver/pull/18
 
-Finally, flag the album as being part of a multi-disc set by appending an optional suffix (e.g. " - Box").
+TODO
+----
+1. Make the disc/CD regex pattern and album cleanup tunable.
+2. Add a marker in the `COMMENT` field to disable processing of specific files in case the default regex triggers accidentally.
+3. Improve support for international disc keywords beyond "cd" and "disc".
+4. Automatically trigger a rescan when plugin preferences change.
 
-Some multi-disc sets have strange albums names which defeat this approach.  The plugin allows the user to optionally/explicitly set the name looking for a special string in the comment tag. This works with or without the user explicitly adding DISC/DISCC tags.
-
-Here are some example ablum names from multi-disc sets where this may be handy:
-
-"At The Blue Note, The Complete Recordings IV"
-"Live at the Blackhawk #1"
-
-Adds support for automatic setting of box set DISCSUBTITLE per disc, using anything beyond the disc regex as the subtitle, examples:
-
-"Unearthed (Disc 1: Who's Gonna Cry)"
-"Unearthed (Disc 2: Trouble in Mind)"
-
-An exception to this rule is when there is nothing to the left of the disc regex which can be used as the remaining album title.  In these cases, the plugin won't modify the tags.  Example:
-
-"Disc 1: Today!".
-
-Whenever the album name is modified, the original album name is added to the tag comment.
-
-This plugin does not modify the actual tags of the media file itself, only the tags as stored in LMS's database.
-
-Some of the plugin's features may be controlled by the settings page:
-
-http://127.0.0.1:9000/plugins/Extensions/settings/plugins/MultiDisc/settings/basic.html
-
-TODO:
-
-1. Make the disc/cd regex pattern and album cleanup tunable.  This can be complicated.  Experienced users are probably better off by modifying the code in Plugin.pm to suit their needs.
-
-2. Create a flag (e.g. tag in the comment field) to disable processing of certain files in case the default regex triggers accidentally.
-
-3. Make this plugin work better for international users.
-
-4. Automatically trigger a rescan in case a preference changes.
