@@ -5,6 +5,7 @@ Multi-Disc plugin for Lyrion Music Server (and Logitech Media Server 7.9+).
 This plugin is designed to automatically detect CD or disc numbers (and disc subtitles) in album names during scanning. When found, this content is removed from the album name and the tags are updated in the server database so Lyrion can group the discs together into a single multi-disc set.
 
 > **Note:** A separate setting in Lyrion (**Settings -> My Music -> Group multi-disc albums**, enabled by default) controls whether multi-disc sets are displayed as a single album or as separate discs. In either case, having MultiDisc normalize the tags makes browsing multi-disc sets much cleaner.
+> Suggestion: changing the default display of track titles (**Settings -> Interface -> Title Format** to "DISC-TRACKNUM. (DISCSUBTITLE) TITLE") will make browsing box set playlists clearer.
 
 ## Recognition Rules and Limitations
 
@@ -36,6 +37,6 @@ Examples of album names handled by MultiDisc:
 
 ## Configuration
 
-Plugin settings can be configured in the Lyrion web UI under **Settings -> Plugins -> Multi-Disc** (or directly at `http://127.0.0`).
+Plugin settings can be configured in the Lyrion web UI under **Settings -> Plugins -> Multi-Disc**.
 
 Replaces an earlier abandoned patch here: [LMS-Community/slimserver PR #18](https://github.com/Logitech/slimserver/pull/18 "Logitech slimserver pull 18")
