@@ -45,12 +45,38 @@ my $log = Slim::Utils::Log->addLogCategory({
 # Bind $prefs to the 'plugin.multidisc' namespace (stored in plugin/multidisc.prefs).
 my $prefs = preferences('plugin.multidisc');
 
+my $DEFAULT_DISC_PATTERN = '(?:CD|disc)(?!-?RW?\b)';
+
 # Populate default preference values only if they do not already exist on disk.
 $prefs->init({
 	set_suffix    => ' - boxset',            # Suffix appended to unified multi-disc album titles
 	set_name      => 'SETNAME',              # Marker in COMMENT used to manually override ALBUM
 	original_name => 'Original album name:', # Prefix label when recording original title in COMMENT
+	disc_pattern  => $DEFAULT_DISC_PATTERN,  # Regex matching disc/CD keywords before the disc number
+	ignore_tag    => 'NOMULTIDISC',          # Marker in COMMENT that disables MultiDisc for a track
 });
+
+# Cache the compiled regex keyed by its source string so we only compile once per scan.
+my ($cachedPatternRaw, $cachedKeywordRe);
+
+# Compile the user-configured disc keyword regex safely, falling back to the built-in default
+# if the user saved an invalid regular expression.
+sub _compileKeywordRegex {
+	my $raw = $prefs->get('disc_pattern');
+	$raw = $DEFAULT_DISC_PATTERN unless defined $raw && $raw =~ /\S/;
+
+	if ( !defined $cachedKeywordRe || !defined $cachedPatternRaw || $cachedPatternRaw ne $raw ) {
+		my $compiled = eval { qr/(?:$raw)/i };
+		if ( $@ || !defined $compiled ) {
+			$log->error("Invalid disc_pattern regex '$raw' ($@); falling back to default '$DEFAULT_DISC_PATTERN'");
+			$compiled = qr/(?:$DEFAULT_DISC_PATTERN)/i;
+		}
+		$cachedPatternRaw = $raw;
+		$cachedKeywordRe  = $compiled;
+	}
+
+	return $cachedKeywordRe;
+}
 
 # Called by Lyrion's PluginManager when the main server starts up.
 sub initPlugin {
@@ -179,6 +205,17 @@ sub checkForSet {
 	$album = $album->[0] if ref $album eq 'ARRAY';
 	return unless defined $album && length $album;
 
+	# Flatten COMMENT early so we can check for the standalone ignore marker before doing any work.
+	# Neither NOMULTIDISC nor SETNAME is stripped from COMMENT.
+	my $comment   = _flattenComment($tags->{'COMMENT'});
+	my $ignoreTag = $prefs->get('ignore_tag') // '';
+	if ( length $ignoreTag && $comment =~ /(?:^|\b)\Q$ignoreTag\E(?:\b|$)/i ) {
+		main::DEBUGLOG && $log->is_debug && $log->debug(
+			"Skipped '$album' due to ignore marker '$ignoreTag' in COMMENT"
+		);
+		return;
+	}
+
 	my $orig_album = $album;
 
 	# Extract existing DISC tag if present (Lyrion maps DISCNUMBER / TPOS into DISC,
@@ -190,6 +227,7 @@ sub checkForSet {
 	my $setSuffix    = $prefs->get('set_suffix') // '';
 	my $setName      = $prefs->get('set_name') // '';
 	my $originalName = $prefs->get('original_name') // '';
+	my $keywordRe    = _compileKeywordRegex();
 
 	# Parse leading integer from any existing DISC tag (e.g. "2/3" -> 2) so we can verify
 	# that the title's disc number agrees with the file's tag before modifying ALBUM.
@@ -198,15 +236,15 @@ sub checkForSet {
 		$existingDisc = int($1);
 	}
 
-	# Match "CD" or "disc" markers bounded by non-letters and followed by a 1-2 digit number
-	# and optional "of N" or "/N" disc total. Text before the marker is the candidate album title;
-	# text after the marker is the candidate disc subtitle.
+	# Match the configured disc keyword regex bounded by non-letters and followed by a 1-2 digit
+	# number and optional "of N" or "/N" disc total. Text before the marker is the candidate
+	# album title; text after the marker is the candidate disc subtitle.
 	if ( (!defined $discnum || $discnum eq '' || defined $existingDisc) &&
 			$album =~ m{
 				^(.*?)                                      # $1: candidate album title before marker
 				(?:^|(?<=[^a-zA-Z]))                        # must not be mid-word (e.g. "Discography")
 				(                                           # $2: full matched disc token
-					(?:CD|disc)(?!-?RW?\b)                  # "CD" or "disc", excluding "CD-R" or "CD-RW"
+					$keywordRe                              # configured keyword regex (default CD or disc)
 					[\#\.\-_\s]*                            # optional separator characters
 					(\d{1,2})                               # $3: disc number (1..99)
 					(?:\s*(?:of|\/)\s*(\d{1,2}))?           # $4: optional total discs ("of N" or "/N")
@@ -267,15 +305,12 @@ sub checkForSet {
 
 	# Manual album-name override via COMMENT tag:
 	# Supports quoted multi-word titles (SETNAME "At The Blue Note") or unquoted text up to
-	# end-of-line or ';'. Removes the SETNAME directive from $comment after extracting it.
-	my $comment = _flattenComment($tags->{'COMMENT'});
+	# end-of-line or ';'. Leaves the SETNAME directive intact in $comment.
 	if ( length $comment && $setName ne '' ) {
-		if ( $comment =~ s/\Q$setName\E\s+"([^"]+)"//i
-		  || $comment =~ s/\Q$setName\E\s+([^\r\n;]+)//i ) {
+		if ( $comment =~ /(?:^|\b)\Q$setName\E\s+"([^"]+)"/i
+		  || $comment =~ /(?:^|\b)\Q$setName\E\s+([^\r\n;]+)/i ) {
 			my $override = $1;
 			$override =~ s/^\s+|\s+$//g;
-			$comment  =~ s/\s{2,}/ /g;
-			$comment  =~ s/^\s+|\s+$//g;
 			$tags->{'ALBUM'} = $override if length $override;
 		}
 	}

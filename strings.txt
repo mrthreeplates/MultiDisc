@@ -41,3 +41,14 @@ SETUP_ORIGINAL_NAME
 SETUP_ORIGINAL_NAME_DESC
 	EN	An optional string (in the comment field) indicating the album name has been overridden by this plugin.
 
+SETUP_DISC_PATTERN
+	EN	Disc keyword regular expression
+
+SETUP_DISC_PATTERN_DESC
+	EN	Regular expression matched before the disc number (default: (?:CD|disc)(?!-?RW?\b)). Can be customized to include additional keywords such as disque or disco.
+
+SETUP_IGNORE_TAG
+	EN	Ignore marker
+
+SETUP_IGNORE_TAG_DESC
+	EN	If this marker appears anywhere in a track's comment tag (default: NOMULTIDISC), MultiDisc skips processing for that track.

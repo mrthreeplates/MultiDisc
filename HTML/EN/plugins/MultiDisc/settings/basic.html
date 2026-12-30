@@ -36,4 +36,12 @@
 		<input type="text" class="stdedit" name="pref_original_name" id="original_name" value="[% prefs.original_name | html %]" size="40">
 	[% END %]
 
+	[% WRAPPER setting title="SETUP_DISC_PATTERN" desc="SETUP_DISC_PATTERN_DESC" %]
+		<input type="text" class="stdedit" name="pref_disc_pattern" id="disc_pattern" value="[% prefs.disc_pattern | html %]" size="40">
+	[% END %]
+
+	[% WRAPPER setting title="SETUP_IGNORE_TAG" desc="SETUP_IGNORE_TAG_DESC" %]
+		<input type="text" class="stdedit" name="pref_ignore_tag" id="ignore_tag" value="[% prefs.ignore_tag | html %]" size="40">
+	[% END %]
+
 [% PROCESS settings/footer.html %]

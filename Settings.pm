@@ -39,10 +39,10 @@ sub page {
 	return Slim::Web::HTTP::CSRF->protectURI('plugins/MultiDisc/settings/basic.html');
 }
 
-# Bind the 'plugin.multidisc' preferences object and its three configurable keys
+# Bind the 'plugin.multidisc' preferences object and its configurable keys
 # to the `pref_*` form inputs in HTML/EN/plugins/MultiDisc/settings/basic.html.
 sub prefs {
-	return ($prefs, qw(set_suffix set_name original_name));
+	return ($prefs, qw(set_suffix set_name original_name disc_pattern ignore_tag));
 }
 
 1;
