@@ -21,34 +21,46 @@ PLUGIN_MULTI_DISC
 	EN	Multi-Disc
 
 PLUGIN_MULTI_DISC_DESC
-	EN	Detect multi-disc sets by looking for a disc or cd number in the album name during scanning.  Once identified, the disc number (including an optional disc total) are removed and the album name is cleaned up.
+	EN	Detect multi-disc sets by looking for a disc or CD number (and optional disc subtitle) in the album name during scanning. Once identified, the disc number, optional disc total, and subtitle are extracted into DISC, DISCC, and DISCSUBTITLE, and the album name is cleaned up so all discs group together.
 
 SETUP_SET_SUFFIX
 	EN	Multi-disc set suffix
 
 SETUP_SET_SUFFIX_DESC
-	EN	An optional suffix to be added to the album name when the disc number has been removed.
-
-SETUP_SET_NAME
-	EN	Multi-disc set name tag
-
-SETUP_SET_NAME_DESC
-	EN	An optional string which is used to override the album name.  When this string is located, any string that follows will override the album name.
-
-SETUP_ORIGINAL_NAME
-	EN	Original album name tag
-
-SETUP_ORIGINAL_NAME_DESC
-	EN	An optional string (in the comment field) indicating the album name has been overridden by this plugin.
+	EN	An optional suffix appended to the album name when a multi-disc set is detected (default: " - boxset"). Leave blank to append nothing.
 
 SETUP_DISC_PATTERN
 	EN	Disc keyword regular expression
 
 SETUP_DISC_PATTERN_DESC
-	EN	Regular expression matched before the disc number (default: (?:CD|disc)(?!-?RW?\b)). Can be customized to include additional keywords such as disque or disco.
+	EN	Regular expression matched before the disc number (default: CD|disc). Can be customized to include additional keywords such as disque or disco.
+
+SETUP_COMMENT_FLAGS_HEADER
+	EN	Comment Control Flags
+
+SETUP_COMMENT_FLAGS_DESC
+	EN	The following are optional control flags that can be placed in a track's COMMENT tag to override or disable Multi-Disc processing for specific albums.
+
+SETUP_SET_NAME
+	EN	Album name override flag
+
+SETUP_SET_NAME_DESC
+	EN	When this flag appears in a track's COMMENT tag (default: SETNAME), the album name is set to the text that follows it (use quotes for multi-word titles, e.g., SETNAME "At The Blue Note").
 
 SETUP_IGNORE_TAG
-	EN	Ignore marker
+	EN	Ignore processing flag
 
 SETUP_IGNORE_TAG_DESC
-	EN	If this marker appears anywhere in a track's comment tag (default: NOMULTIDISC), MultiDisc skips processing for that track.
+	EN	When this flag appears in a track's COMMENT tag (default: NOMULTIDISC), Multi-Disc skips processing for that track.
+
+SETUP_AUDIT_HEADER
+	EN	Original Album Name Tag
+
+SETUP_AUDIT_DESC
+	EN	After a successful match, Multi-Disc inserts this label followed by the original album title into the track's COMMENT tag in the server database.
+
+SETUP_ORIGINAL_NAME
+	EN	Original album name label
+
+SETUP_ORIGINAL_NAME_DESC
+	EN	The label inserted into the COMMENT tag before the original album name whenever the album title is modified (default: ORIGINAL_ALBUM). Leave blank to disable recording the original title.

@@ -45,15 +45,15 @@ my $log = Slim::Utils::Log->addLogCategory({
 # Bind $prefs to the 'plugin.multidisc' namespace (stored in plugin/multidisc.prefs).
 my $prefs = preferences('plugin.multidisc');
 
-my $DEFAULT_DISC_PATTERN = '(?:CD|disc)(?!-?RW?\b)';
+my $DEFAULT_DISC_PATTERN = 'CD|disc';
 
 # Populate default preference values only if they do not already exist on disk.
 $prefs->init({
 	set_suffix    => ' - boxset',            # Suffix appended to unified multi-disc album titles
-	set_name      => 'SETNAME',              # Marker in COMMENT used to manually override ALBUM
-	original_name => 'Original album name:', # Prefix label when recording original title in COMMENT
 	disc_pattern  => $DEFAULT_DISC_PATTERN,  # Regex matching disc/CD keywords before the disc number
+	set_name      => 'SETNAME',              # Marker in COMMENT used to manually override ALBUM
 	ignore_tag    => 'NOMULTIDISC',          # Marker in COMMENT that disables MultiDisc for a track
+	original_name => 'ORIGINAL_ALBUM',       # Prefix label when recording original title in COMMENT
 });
 
 # Cache the compiled regex keyed by its source string so we only compile once per scan.
@@ -244,7 +244,7 @@ sub checkForSet {
 				^(.*?)                                      # $1: candidate album title before marker
 				(?:^|(?<=[^a-zA-Z]))                        # must not be mid-word (e.g. "Discography")
 				(                                           # $2: full matched disc token
-					$keywordRe                              # configured keyword regex (default CD or disc)
+					$keywordRe                              # configured keyword regex (default: CD|disc)
 					[\#\.\-_\s]*                            # optional separator characters
 					(\d{1,2})                               # $3: disc number (1..99)
 					(?:\s*(?:of|\/)\s*(\d{1,2}))?           # $4: optional total discs ("of N" or "/N")

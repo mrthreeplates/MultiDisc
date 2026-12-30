@@ -28,20 +28,32 @@
 		<input type="text" class="stdedit" name="pref_set_suffix" id="set_suffix" value="[% prefs.set_suffix | html %]" size="40">
 	[% END %]
 
-	[% WRAPPER setting title="SETUP_SET_NAME" desc="SETUP_SET_NAME_DESC" %]
-		<input type="text" class="stdedit" name="pref_set_name" id="set_name" value="[% prefs.set_name | html %]" size="40">
-	[% END %]
-
-	[% WRAPPER setting title="SETUP_ORIGINAL_NAME" desc="SETUP_ORIGINAL_NAME_DESC" %]
-		<input type="text" class="stdedit" name="pref_original_name" id="original_name" value="[% prefs.original_name | html %]" size="40">
-	[% END %]
-
 	[% WRAPPER setting title="SETUP_DISC_PATTERN" desc="SETUP_DISC_PATTERN_DESC" %]
 		<input type="text" class="stdedit" name="pref_disc_pattern" id="disc_pattern" value="[% prefs.disc_pattern | html %]" size="40">
 	[% END %]
 
+	<hr>
+
+	[% WRAPPER setting title="SETUP_COMMENT_FLAGS_HEADER" desc="" %]
+		<div class="prefDesc">[% "SETUP_COMMENT_FLAGS_DESC" | string %]</div>
+	[% END %]
+
+	[% WRAPPER setting title="SETUP_SET_NAME" desc="SETUP_SET_NAME_DESC" %]
+		<input type="text" class="stdedit" name="pref_set_name" id="set_name" value="[% prefs.set_name | html %]" size="40">
+	[% END %]
+
 	[% WRAPPER setting title="SETUP_IGNORE_TAG" desc="SETUP_IGNORE_TAG_DESC" %]
 		<input type="text" class="stdedit" name="pref_ignore_tag" id="ignore_tag" value="[% prefs.ignore_tag | html %]" size="40">
+	[% END %]
+
+	<hr>
+
+	[% WRAPPER setting title="SETUP_AUDIT_HEADER" desc="" %]
+		<div class="prefDesc">[% "SETUP_AUDIT_DESC" | string %]</div>
+	[% END %]
+
+	[% WRAPPER setting title="SETUP_ORIGINAL_NAME" desc="SETUP_ORIGINAL_NAME_DESC" %]
+		<input type="text" class="stdedit" name="pref_original_name" id="original_name" value="[% prefs.original_name | html %]" size="40">
 	[% END %]
 
 [% PROCESS settings/footer.html %]
