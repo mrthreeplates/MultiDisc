@@ -4,11 +4,12 @@
     <title lang="EN">MultiDisc Repository</title>
   </details>
   <plugins>
-    <plugin name="MultiDisc" version="1.2" minTarget="7.0" maxTarget="*">
+    <plugin name="MultiDisc" version="1.2" minTarget="7.9" maxTarget="*">
       <title lang="EN">MultiDisc</title>
-      <desc lang="EN">Logitech Media Server plugin providing automatic detection of multi-disc sets.</desc>
+      <desc lang="EN">Lyrion Music Server plugin providing automatic detection of multi-disc sets.</desc>
       <creator>George Hines</creator>
       <url>https://github.com</url>
+      <sha>47ee9287d43ac5981a54de213232dae16fb728de</sha>
     </plugin>
   </plugins>
 </extensions>
