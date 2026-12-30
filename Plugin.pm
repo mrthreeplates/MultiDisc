@@ -199,21 +199,21 @@ sub checkForSet {
 	}
 
 	# Match "CD" or "disc" markers bounded by non-letters and followed by a 1-2 digit number
-	# and optional "of N" / "/N" disc total. Text before the marker is the candidate album title;
+	# and optional "of N" or "/N" disc total. Text before the marker is the candidate album title;
 	# text after the marker is the candidate disc subtitle.
 	if ( (!defined $discnum || $discnum eq '' || defined $existingDisc) &&
-			$album =~ m/
+			$album =~ m{
 				^(.*?)                                      # $1: candidate album title before marker
 				(?:^|(?<=[^a-zA-Z]))                        # must not be mid-word (e.g. "Discography")
 				(                                           # $2: full matched disc token
-					(?:CD|disc)(?!-?RW?\b)                  # "CD" or "disc", excluding "CD-R" / "CD-RW"
+					(?:CD|disc)(?!-?RW?\b)                  # "CD" or "disc", excluding "CD-R" or "CD-RW"
 					[\#\.\-_\s]*                            # optional separator characters
 					(\d{1,2})                               # $3: disc number (1..99)
-					(?:\s*(?:of|\/)\s*(\d{1,2}))?           # $4: optional total discs ("of N" or "\/N")
+					(?:\s*(?:of|\/)\s*(\d{1,2}))?           # $4: optional total discs ("of N" or "/N")
 				)
-				(?![a-zA-Z0-9])                             # must not be immediately followed by letter/digit
+				(?![a-zA-Z0-9])                             # must not be immediately followed by letter or digit
 				(.*)$                                       # $5: candidate disc subtitle after marker
-			/xi ) {
+			}xi ) {
 		my $rawPrefix = $1;
 		my $discpat   = $2;
 		my $parsedNum = int($3);

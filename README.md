@@ -21,7 +21,7 @@ How Tags Are Updated
 - **DISC:** Set to the detected disc number if `DISC` is not already present.
 - **DISCC:** Set to the optional total disc count (e.g., "cd 1 of 6" or "CD 1/6") if `DISCC` is not already present.
 - **DISCSUBTITLE:** Any text to the right of the disc/CD number is extracted and stored as `DISCSUBTITLE` (unless `DISCSUBTITLE` is already set).
-- **ALBUM:** The matched disc token, subtitle, and any dangling punctuation or brackets are removed so all discs in the set share an identical album title. An optional suffix (default: `" - box"`) is appended to flag the album as a multi-disc set.
+- **ALBUM:** The matched disc token, subtitle, and any dangling punctuation or brackets are removed so all discs in the set share an identical album title. An optional suffix (default: `" - boxset"`) is appended to flag the album as a multi-disc set.
 - **COMMENT:** Whenever the album name is modified, the original album name is appended to the track's `COMMENT` tag in the database.
 
 Safety Checks and Skipped Albums
