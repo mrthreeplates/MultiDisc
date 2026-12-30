@@ -8,7 +8,7 @@
       <title lang="EN">MultiDisc</title>
       <desc lang="EN">Lyrion Music Server plugin providing automatic detection of multi-disc sets.</desc>
       <creator>George Hines</creator>
-      <url>https://github.com</url>
+      <url>https://github.com/mrthreeplates/MultiDisc/releases/download/v1.2/MultiDisc-1.2.zip</url>
       <sha>47ee9287d43ac5981a54de213232dae16fb728de</sha>
     </plugin>
   </plugins>
